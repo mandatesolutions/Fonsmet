@@ -87,23 +87,30 @@
 	};
 	carousel();
 
+	// Navigation dropdowns: hover with a mouse, tap or Enter otherwise.
+	var canHover = window.matchMedia('(hover: hover) and (min-width: 992px)');
+	var setDropdown = function($item, open){
+		$item.toggleClass('show', open);
+		$item.find('> a').attr('aria-expanded', open);
+		$item.find('.dropdown-menu').toggleClass('show', open);
+	};
 	$('nav .dropdown').hover(function(){
-		var $this = $(this);
-		// 	 timer;
-		// clearTimeout(timer);
-		$this.addClass('show');
-		$this.find('> a').attr('aria-expanded', true);
-		// $this.find('.dropdown-menu').addClass('animated-fast fadeInUp show');
-		$this.find('.dropdown-menu').addClass('show');
+		if (canHover.matches) setDropdown($(this), true);
 	}, function(){
-		var $this = $(this);
-			// timer;
-		// timer = setTimeout(function(){
-			$this.removeClass('show');
-			$this.find('> a').attr('aria-expanded', false);
-			// $this.find('.dropdown-menu').removeClass('animated-fast fadeInUp show');
-			$this.find('.dropdown-menu').removeClass('show');
-		// }, 100);
+		if (canHover.matches) setDropdown($(this), false);
+	});
+	$('nav .dropdown > a').on('click', function(e){
+		e.preventDefault();
+		var $item = $(this).parent();
+		// A mouse click must not close the menu that hovering just opened (keyboard clicks have detail 0).
+		var mouseClick = canHover.matches && e.originalEvent && e.originalEvent.detail > 0;
+		setDropdown($item, mouseClick ? true : !$item.hasClass('show'));
+	});
+	$(document).on('click keyup', function(e){
+		if (e.type === 'keyup' && e.key !== 'Escape') return;
+		$('nav .dropdown.show').each(function(){
+			if (e.type === 'keyup' || !this.contains(e.target)) setDropdown($(this), false);
+		});
 	});
 
 
@@ -238,7 +245,7 @@
 
 	// navigation
 	var OnePageNav = function() {
-		$(".smoothscroll[href^='#'], #ftco-nav ul li a[href^='#']").on('click', function(e) {
+		$(".smoothscroll[href^='#'], #ftco-nav ul li a[href^='#']:not(.dropdown-toggle)").on('click', function(e) {
 		 	e.preventDefault();
 
 		 	var hash = this.hash,
